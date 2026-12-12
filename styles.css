@@ -142,5 +142,8 @@ aside.seealso a.xref{color:var(--blue)}
 .seg-v{min-width:3.2rem;text-align:center;color:var(--muted)}
 .verline{color:var(--muted);font-size:.85rem;margin:.7rem 0 0}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5rem + env(safe-area-inset-bottom));z-index:30;font-family:var(--sans);font-weight:600;font-size:.95rem;color:var(--th-ink);background:var(--navy);border:0;border-radius:999px;padding:.75rem 1.2rem;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.notice{font-family:var(--sans);font-size:.8rem;line-height:1.5;color:var(--muted);margin:1.5rem 0 1.2rem}
+.notice a{color:var(--blue)}
+.sheet .notice{margin:.5rem 0 .8rem}
 .foot{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}

@@ -11,6 +11,7 @@ var state={folder:null,q:''};
 var pendingQ='';
 var navStack=[];
 var SIZES=[85,100,115,130,150];
+var NOTICE='<p class="notice">Scripture quotations taken from the (NASB\u00ae) New American Standard Bible\u00ae, Copyright \u00a9 1960, 1971, 1977, 1995, 2020 by The Lockman Foundation. Used by permission. All rights reserved. <a href="https://www.lockman.org" target="_blank" rel="noopener">www.Lockman.org</a></p>';
 
 /* ---------- storage (this phone only) ---------- */
 function jump(y){try{window.scrollTo({top:y,left:0,behavior:'instant'})}catch(e){window.scrollTo(0,y)}}
@@ -176,6 +177,7 @@ function openSettings(){
       '<div class="set"><div class="set-l">Appearance</div><div class="seg">'+
       ['','light','dark'].map(function(t){return '<button type="button" data-t="'+t+'" aria-pressed="'+(th===t)+'">'+(t?(t==='light'?'Light':'Dark'):'Auto')+'</button>'}).join('')+'</div></div>'+
       '<div class="set"><div class="set-l">Reading places</div><button type="button" class="wide" data-a="forget">Forget reading places</button></div>';
+    h+='<div class="set"><div class="set-l">Scripture quotations</div></div>'+NOTICE;
     var info=window.LIBRARY_INFO;
     if(info)h+='<p class="verline">Library version '+esc(info.version)+' · updated '+esc(info.updated)+'</p>';
     h+='<p class="verline">These settings stay on this phone.</p>';
@@ -225,7 +227,7 @@ function home(){
     var n=STUDIES.filter(function(s){return s.folder===f.key}).length;
     h+='<button class="fbtn" type="button" data-f="'+f.key+'" aria-pressed="'+(state.folder===f.key)+'"><b>'+f.name+'</b><span>'+n+(n===1?' study':' studies')+'</span></button>';
   });
-  h+='</div><div id="results"></div></div>';
+  h+='</div><div id="results"></div>'+NOTICE+'</div>';
   app.innerHTML=h;
   wireGear(app);
   var qi=document.getElementById('q'),qc=document.getElementById('qclear');
@@ -345,7 +347,7 @@ function study(id,q){
    '<p class="saved">Saved '+esc(s.saved)+'</p>'+toc+
    (many?'<div class="tools"><button type="button" data-all="open">Open all</button><button type="button" data-all="close">Close all</button></div>':'')+
    '<div class="body">'+s.body+'</div>'+
-   '<div class="foot"><button type="button" class="back" data-back="1">'+backLabel().replace('Library','Back to library')+'</button></div>'+
+   '<div class="foot">'+NOTICE+'<button type="button" class="back" data-back="1">'+backLabel().replace('Library','Back to library')+'</button></div>'+
    (many?'<button type="button" class="fab" data-sections="1">Sections</button>':'')+
    '</div>';
   var body=app.querySelector('.body');
