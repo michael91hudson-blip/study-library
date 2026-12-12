@@ -11,20 +11,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1.0">
+<link rel="stylesheet" href="styles.css?v=1.1">
 <title>Study Library</title>
 </head>
 <body>
 <div class="wrap" id="app" aria-live="polite"></div>
-<script src="content.js?v=1.0"></script>
-<script src="app.js?v=1.0"></script>
+<script>window.LIBRARY_INFO={version:'1.1',updated:'December 12, 2026'};</script>
+<script src="content.js?v=1.1"></script>
+<script src="app.js?v=1.1"></script>
 <script>
 if ('serviceWorker' in navigator) {
   var hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(function () {});
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (!hadSW) { hadSW = true; return; }
-    location.reload();
+    if (document.getElementById('upd')) return;
+    var b = document.createElement('button');
+    b.id = 'upd'; b.type = 'button'; b.className = 'upd';
+    b.textContent = 'Updated. Tap to refresh';
+    b.addEventListener('click', function () { location.reload(); });
+    document.body.appendChild(b);
   });
 }
 </script>
