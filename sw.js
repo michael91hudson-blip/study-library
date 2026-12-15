@@ -1,8 +1,8 @@
 /* Offline copy. Saves every file on the first visit. With a signal the newest
    files load; with no signal the saved files open. Change VERSION on each update. */
-var VERSION = 'studylibrary-1.4';
+var VERSION = 'studylibrary-1.5';
 var FILES = [
-  './', 'index.html', 'styles.css?v=1.4', 'content.js?v=1.4', 'app.js?v=1.4',
+  './', 'index.html', 'styles.css?v=1.5', 'content.js?v=1.5', 'app.js?v=1.5',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/source-serif-4-normal.woff2', 'fonts/source-serif-4-italic.woff2', 'fonts/source-sans-3-normal.woff2'
 ];
