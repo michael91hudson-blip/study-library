@@ -20,11 +20,20 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function jget(k,d){var v=lsGet(k);if(!v)return d;try{return JSON.parse(v)}catch(e){return d}}
 function getSize(){var n=parseInt(lsGet('sl.size'),10);return SIZES.indexOf(n)>-1?n:100}
-function getTheme(){var t=lsGet('sl.theme');return t==='light'||t==='dark'?t:''}
+var THEMES=[['','Auto','linear-gradient(90deg,#fbfaf7 50%,#14171e 50%)','#888'],['light','Light','#fbfaf7','#1d2330'],['sepia','Sepia','#f4ecd8','#3b3226'],['gray','Soft gray','#e9eaec','#22252b'],['dark','Dark','#14171e','#e6e8ee'],['night','Night','#0b0b0c','#cbbfae'],['contrast','High contrast','#ffffff','#000000']];
+var SPACING=[['snug','Snug',1.5],['normal','Normal',1.65],['roomy','Roomy',1.9]];
+function getTheme(){var t=lsGet('sl.theme');return t&&THEMES.some(function(x){return x[0]===t})?t:''}
+function getSpacing(){var t=lsGet('sl.lh');return SPACING.some(function(x){return x[0]===t})?t:'normal'}
+function getFont(){return lsGet('sl.font')==='sans'?'sans':'serif'}
+function progOn(){return lsGet('sl.prog')!=='0'}
+function awakeOn(){return lsGet('sl.awake')==='1'}
 function applySettings(){
   document.documentElement.style.fontSize=getSize()+'%';
   var t=getTheme();
   if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');
+  var sp=SPACING.filter(function(x){return x[0]===getSpacing()})[0];
+  document.documentElement.style.setProperty('--lh',String(sp[2]));
+  if(getFont()==='sans')document.documentElement.setAttribute('data-font','sans');else document.documentElement.removeAttribute('data-font');
 }
 applySettings();
 
@@ -150,9 +159,100 @@ function savePos(id){
 var scrollTimer=null,currentStudy=null;
 window.addEventListener('scroll',function(){
   if(!currentStudy)return;
+  updateProg();
   clearTimeout(scrollTimer);var id=currentStudy;
   scrollTimer=setTimeout(function(){if(currentStudy===id)savePos(id)},250);
 },{passive:true});
+
+/* ---------- progress bar, keep awake ---------- */
+function updateProg(){
+  var p=document.getElementById('prog');if(!p)return;
+  var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+  p.style.width=Math.min(100,Math.max(0,(window.scrollY||0)/max*100))+'%';
+}
+function ensureProg(){
+  var p=document.getElementById('prog');
+  if(currentStudy&&progOn()){
+    if(!p){p=document.createElement('div');p.id='prog';p.className='prog';p.setAttribute('role','presentation');document.body.appendChild(p)}
+    updateProg();
+  }else if(p)p.remove();
+}
+var wl=null;
+function wlSupported(){return !!(navigator.wakeLock&&navigator.wakeLock.request)}
+function wlSync(){
+  var want=!!currentStudy&&awakeOn()&&wlSupported()&&document.visibilityState==='visible';
+  if(want&&!wl){
+    wl='pending';
+    navigator.wakeLock.request('screen').then(function(s){
+      if(wl==='pending'&&currentStudy&&awakeOn()){wl=s;s.addEventListener('release',function(){if(wl===s)wl=null})}
+      else{wl=null;s.release().catch(function(){})}
+    }).catch(function(){wl=null});
+  }else if(!want&&wl&&wl!=='pending'){var s=wl;wl=null;s.release().catch(function(){})}
+}
+document.addEventListener('visibilitychange',wlSync);
+
+/* ---------- tour and what's new ---------- */
+var TOUR=[
+ ['Welcome','This library keeps your finished studies in one place, grouped by folder: Event, Book, Person, and Topical. Each study is shown in full.'],
+ ['Search','Type a title, any word, or a verse in the search box. A verse such as 1 Peter 3:21 finds the study that covers it. Tap × to clear.'],
+ ['Reading a study','Tap a study to open it. Tap a section heading to fold or unfold it. The Sections button jumps to any section, and Back returns you to where you were. Share this study sends a link to it.'],
+ ['See Also','The study names in a See Also box are links. Tap one to open that study, then tap Back to return.'],
+ ['Settings','Settings has the reading themes, text size, line spacing, and font. Continue reading on the home screen brings you back to where you stopped.']
+];
+var NEWS={v:'1.4',items:[
+ 'A short tour for new readers. Replay it anytime from Settings.',
+ 'Four new reading themes: Sepia, Soft gray, Night, and High contrast.',
+ 'Line spacing (Snug, Normal, Roomy) and font choice (Serif or Sans).',
+ 'A reading progress bar at the top of each study.',
+ 'Keep screen awake while reading (off by default, in Settings).',
+ 'A Share button on each study that sends a link to it.',
+ 'What\u2019s new notes appear after each update.'
+]};
+function closeModal(){var m=document.getElementById('modal');if(m)m.remove();document.removeEventListener('keydown',modalEsc)}
+var modalCb=null;
+function modalEsc(e){if(e.key==='Escape'){var cb=modalCb;closeModal();if(cb)cb()}}
+function openModal(html,onClose){
+  closeModal();closeSheet();modalCb=onClose;
+  var o=document.createElement('div');o.id='modal';o.className='sheet-wrap modal-wrap';
+  o.innerHTML='<div class="sheet-bg"></div><div class="mbox" role="dialog" aria-modal="true">'+html+'</div>';
+  document.body.appendChild(o);
+  document.addEventListener('keydown',modalEsc);
+  return o;
+}
+function showTour(){
+  var i=0;
+  function finish(){lsSet('sl.tour','1');lsSet('sl.ver',NEWS.v);closeModal()}
+  function render(){
+    var last=i===TOUR.length-1;
+    var h='<h2 class="mt">'+esc(TOUR[i][0])+'</h2><p>'+esc(TOUR[i][1])+'</p><div class="dots" aria-hidden="true">'+
+      TOUR.map(function(_,k){return '<i'+(k===i?' class="on"':'')+'></i>'}).join('')+'</div><p class="mstep">Step '+(i+1)+' of '+TOUR.length+'</p>'+
+      '<div class="mbtns"><button type="button" class="wide" data-skip="1">Skip</button><button type="button" class="wide pri" data-next="1">'+(last?'Start reading':'Next')+'</button></div>';
+    var o=openModal(h,finish);
+    o.querySelector('[data-skip]').addEventListener('click',finish);
+    var nx=o.querySelector('[data-next]');
+    nx.addEventListener('click',function(){if(last)finish();else{i++;render()}});
+    nx.focus();
+  }
+  render();
+}
+function showNews(){
+  lsSet('sl.ver',NEWS.v);
+  var h='<h2 class="mt">What\u2019s new in version '+esc(NEWS.v)+'</h2><ul class="news">'+NEWS.items.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'+
+    '<div class="mbtns"><button type="button" class="wide pri" data-ok="1">Got it</button></div>';
+  var o=openModal(h,null);
+  var b=o.querySelector('[data-ok]');b.addEventListener('click',closeModal);b.focus();
+}
+function startup(){
+  if(lsGet('sl.tour')!=='1')showTour();
+  else if(lsGet('sl.ver')!==NEWS.v)showNews();
+}
+function shareStudy(s,btn){
+  var url=location.href.split('#')[0]+'#study-'+s.id;
+  if(navigator.share){navigator.share({title:listTitle(s),url:url}).catch(function(){})}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){var o=btn.textContent;btn.textContent='Link copied';setTimeout(function(){btn.textContent=o},2500)},function(){openSheet('Link to this study','<p>'+esc(url)+'</p>')});
+  }else openSheet('Link to this study','<p>'+esc(url)+'</p>');
+}
 
 /* ---------- sheets (settings, sections) ---------- */
 function closeSheet(){var s=document.getElementById('sheet');if(s)s.remove();document.removeEventListener('keydown',escClose)}
@@ -168,14 +268,22 @@ function openSheet(title,html,mount){
   var x=o.querySelector('.sheet-x');if(x)x.focus();
 }
 function openSettings(){
+  function seg(arr,cur,key){return arr.map(function(x){return '<button type="button" data-a="'+key+':'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>'}).join('')}
   function body(){
     var sz=getSize(),i=SIZES.indexOf(sz),th=getTheme();
-    var h='<div class="set"><div class="set-l">Text size</div><div class="seg">'+
+    var h='<div class="set col"><div class="set-l">Theme</div><div class="seg segw">'+
+      THEMES.map(function(x){return '<button type="button" data-t="'+x[0]+'" aria-pressed="'+(th===x[0])+'"><i class="sw" style="background:'+x[2]+';border-color:'+x[3]+'"></i>'+x[1]+'</button>'}).join('')+'</div></div>'+
+      '<div class="set"><div class="set-l">Text size</div><div class="seg">'+
       '<button type="button" data-a="sm"'+(i===0?' disabled':'')+' aria-label="Smaller text">A−</button>'+
       '<span class="seg-v">'+sz+'%</span>'+
       '<button type="button" data-a="lg"'+(i===SIZES.length-1?' disabled':'')+' aria-label="Larger text">A+</button></div></div>'+
-      '<div class="set"><div class="set-l">Appearance</div><div class="seg">'+
-      ['','light','dark'].map(function(t){return '<button type="button" data-t="'+t+'" aria-pressed="'+(th===t)+'">'+(t?(t==='light'?'Light':'Dark'):'Auto')+'</button>'}).join('')+'</div></div>'+
+      '<div class="set col"><div class="set-l">Line spacing</div><div class="seg segw">'+seg(SPACING,getSpacing(),'lh')+'</div></div>'+
+      '<div class="set col"><div class="set-l">Font</div><div class="seg segw">'+seg([['serif','Serif'],['sans','Sans']],getFont(),'font')+'</div></div>'+
+      '<div class="set"><div class="set-l">Reading progress bar</div><div class="seg">'+seg([['on','On'],['off','Off']],progOn()?'on':'off','prog')+'</div></div>'+
+      '<div class="set"><div class="set-l">Keep screen awake<div class="note">While a study is open</div></div>'+
+      (wlSupported()?'<div class="seg">'+seg([['on','On'],['off','Off']],awakeOn()?'on':'off','awake')+'</div>':'<span class="note">Not available on this device</span>')+'</div>'+
+      '<div class="set"><div class="set-l">Tour</div><button type="button" class="wide" data-a="tour">Show the tour again</button></div>'+
+      '<div class="set"><div class="set-l">Latest update</div><button type="button" class="wide" data-a="news">What’s new</button></div>'+
       '<div class="set"><div class="set-l">Reading places</div><button type="button" class="wide" data-a="forget">Forget reading places</button></div>';
     h+='<div class="set"><div class="set-l">Scripture quotations</div></div>'+NOTICE;
     var info=window.LIBRARY_INFO;
@@ -185,15 +293,26 @@ function openSettings(){
   }
   function mount(o){
     var box=o.querySelector('.sheet-body');
+    function redraw(){box.innerHTML=body();wire()}
     function wire(){
       box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
         var a=b.getAttribute('data-a'),t=b.getAttribute('data-t');
-        if(a==='sm'||a==='lg'){var i=SIZES.indexOf(getSize())+(a==='lg'?1:-1);i=Math.max(0,Math.min(SIZES.length-1,i));lsSet('sl.size',String(SIZES[i]));applySettings();box.innerHTML=body();wire()}
-        else if(t!==null){lsSet('sl.theme',t);applySettings();box.innerHTML=body();wire()}
-        else if(a==='forget'){
+        if(t!==null){lsSet('sl.theme',t);applySettings();redraw();return}
+        if(a==='sm'||a==='lg'){var i=SIZES.indexOf(getSize())+(a==='lg'?1:-1);i=Math.max(0,Math.min(SIZES.length-1,i));lsSet('sl.size',String(SIZES[i]));applySettings();redraw();return}
+        if(a==='tour'){closeSheet();showTour();return}
+        if(a==='news'){closeSheet();showNews();return}
+        if(a==='forget'){
           if(b.getAttribute('data-c')){lsDel('sl.pos');lsDel('sl.last');b.textContent='Cleared';b.removeAttribute('data-c');if(!currentStudy)home()}
           else{b.setAttribute('data-c','1');b.textContent='Tap again to clear';setTimeout(function(){if(b.getAttribute('data-c')){b.removeAttribute('data-c');b.textContent='Forget reading places'}},4000)}
+          return;
         }
+        var p=(a||'').split(':'),k=p[0],v=p[1];
+        if(k==='lh'){lsSet('sl.lh',v);applySettings()}
+        else if(k==='font'){lsSet('sl.font',v);applySettings()}
+        else if(k==='prog'){lsSet('sl.prog',v==='on'?'1':'0');ensureProg()}
+        else if(k==='awake'){lsSet('sl.awake',v==='on'?'1':'0');wlSync()}
+        else return;
+        redraw();
       })});
     }
     wire();
@@ -212,7 +331,7 @@ function card(s,r,T){
   return h+'</a>';
 }
 function home(){
-  currentStudy=null;
+  currentStudy=null;ensureProg();wlSync();
   var last=lsGet('sl.last'),pos=getPos(),ls=STUDIES.filter(function(x){return x.id===last})[0],cont='';
   if(ls&&pos[last]&&pos[last].y>300){
     cont='<a class="cont" href="#study-'+ls.id+'"><span class="cont-l">Continue reading</span><span class="cont-t">'+esc(listTitle(ls))+'</span><span class="cont-p">'+pos[last].p+'% through</span></a>';
@@ -345,7 +464,7 @@ function study(id,q){
    '<div class="nav"><button type="button" class="back" data-back="1">'+backLabel()+'</button><span class="crumb">'+f.name+'</span>'+gearBtn()+'</div>'+
    '<h1>'+esc(s.title)+'</h1>'+(s.subtitle?'<p class="sub">'+esc(s.subtitle)+'</p>':'')+
    '<p class="saved">Saved '+esc(s.saved)+'</p>'+toc+
-   (many?'<div class="tools"><button type="button" data-all="open">Open all</button><button type="button" data-all="close">Close all</button></div>':'')+
+   '<div class="tools"><button type="button" data-share="1">Share this study</button>'+(many?'<button type="button" data-all="open">Open all</button><button type="button" data-all="close">Close all</button>':'')+'</div>'+
    '<div class="body">'+s.body+'</div>'+
    '<div class="foot">'+NOTICE+'<button type="button" class="back" data-back="1">'+backLabel().replace('Library','Back to library')+'</button></div>'+
    (many?'<button type="button" class="fab" data-sections="1">Sections</button>':'')+
@@ -354,6 +473,7 @@ function study(id,q){
   linkSeeAlso(body,s);
   if(many)foldify(body);
   app.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',goBack)});
+  var sh=app.querySelector('[data-share]');if(sh)sh.addEventListener('click',function(){shareStudy(s,sh)});
   wireGear(app);
   app.querySelectorAll('[data-j]').forEach(function(a){a.addEventListener('click',function(e){
     e.preventDefault();var t=document.getElementById(a.dataset.j);if(t){openSec(t);t.scrollIntoView()}});});
@@ -381,6 +501,7 @@ function study(id,q){
     var p=getPos()[id];
     if(p&&p.y>0)jump(p.y);else jump(0);
   }
+  ensureProg();wlSync();setTimeout(updateProg,80);
 }
 
 /* ---------- routing ---------- */
@@ -402,4 +523,5 @@ document.addEventListener('click',function(e){
 });
 window.addEventListener('hashchange',route);
 route();
+startup();
 })();
