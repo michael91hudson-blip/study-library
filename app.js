@@ -276,8 +276,8 @@ function wlSync(){
 document.addEventListener('visibilitychange',wlSync);
 
 /* ---------- tour and what's new ---------- */
-var NEWS={v:'1.6',items:[
- 'New study: 1 Samuel 23:1\u201313, God Knows What Lies Ahead and Does Not Force the Road.'
+var NEWS={v:'1.7',items:[
+ 'The 1 Samuel 23 study now has a title like the other topical studies.'
 ]};
 function closeModal(){var m=document.getElementById('modal');if(m)m.remove();document.removeEventListener('keydown',modalEsc)}
 var modalCb=null;
