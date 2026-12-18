@@ -112,7 +112,9 @@ var ALIASES=[
  [['doctrine','instruction'],['teaching']],
  [['multitude','multitudes'],['crowd']],
  [['marriage','married'],['husband','wife','wives']],
- [['slave','slaves','servant','servants'],['slave','servant']]
+ [['slave','slaves','servant','servants'],['slave','servant']],
+ [['omniscient','omniscience','knows the future','knows everything'],['foreknowledge','omniscient','lies ahead']],
+ [['predestined','predestination','predetermined','free will'],['foreknowledge','choice']]
 ];
 var TRIG=[];
 ALIASES.forEach(function(a){a[0].forEach(function(w){TRIG.push({w:w,alts:[w].concat(a[1])})})});
@@ -276,8 +278,9 @@ function wlSync(){
 document.addEventListener('visibilitychange',wlSync);
 
 /* ---------- tour and what's new ---------- */
-var NEWS={v:'1.8',items:[
- 'The 1 Samuel 23 study\u2019s title now matches the template.'
+var NEWS={v:'1.9',items:[
+ 'Added Three Aspects of Faith.',
+ 'Search now connects omniscient, predestined, predetermined, and free will to the foreknowledge study.'
 ]};
 function closeModal(){var m=document.getElementById('modal');if(m)m.remove();document.removeEventListener('keydown',modalEsc)}
 var modalCb=null;
