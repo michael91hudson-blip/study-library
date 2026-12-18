@@ -276,13 +276,8 @@ function wlSync(){
 document.addEventListener('visibilitychange',wlSync);
 
 /* ---------- tour and what's new ---------- */
-var NEWS={v:'1.5',items:[
- 'Smarter search: finds studies from part of what you remember, forgives small spelling mistakes, and links related words.',
- 'Recent searches under the search box.',
- 'A Help button, and typing help in the search bar. Each topic has a Show me button that points to the spot.',
- 'Tours that point at the real buttons, plus a short tour the first time you open a study.',
- 'Find inside a study, a Back to top button, and an estimated reading time on each study.',
- 'An Install on this phone button in Settings.'
+var NEWS={v:'1.6',items:[
+ 'New study: 1 Samuel 23:1\u201313, God Knows What Lies Ahead and Does Not Force the Road.'
 ]};
 function closeModal(){var m=document.getElementById('modal');if(m)m.remove();document.removeEventListener('keydown',modalEsc)}
 var modalCb=null;
