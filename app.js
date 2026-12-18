@@ -276,8 +276,8 @@ function wlSync(){
 document.addEventListener('visibilitychange',wlSync);
 
 /* ---------- tour and what's new ---------- */
-var NEWS={v:'1.7',items:[
- 'The 1 Samuel 23 study now has a title like the other topical studies.'
+var NEWS={v:'1.8',items:[
+ 'The 1 Samuel 23 study\u2019s title now matches the template.'
 ]};
 function closeModal(){var m=document.getElementById('modal');if(m)m.remove();document.removeEventListener('keydown',modalEsc)}
 var modalCb=null;
